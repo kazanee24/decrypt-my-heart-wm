@@ -3,10 +3,18 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { Text, Float, PresentationControls, Stars } from '@react-three/drei';
 import * as THREE from 'three';
 
+declare global {
+  namespace JSX {
+    interface IntrinsicElements {
+      [elemName: string]: any;
+    }
+  }
+}
+
 const TextParticle = ({ position, rotation, text }: { position: [number, number, number], rotation: [number, number, number], text: string }) => {
   const textRef = useRef<THREE.Group>(null!);
   
-  useFrame((state) => {
+  useFrame((state: any) => {
     const time = state.clock.getElapsedTime();
     if (textRef.current) {
         // Subtle local floating

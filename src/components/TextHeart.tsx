@@ -21,12 +21,7 @@ export default function TextHeart() {
     let points: Point[] = [];
     const text = "i love you";
     const fontSize = 14;
-
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      initPoints();
-    };
+    let textWidth = 0;
 
     const initPoints = () => {
       points = [];
@@ -34,11 +29,8 @@ export default function TextHeart() {
       const centerY = canvas.height / 2;
       const scale = Math.min(canvas.width, canvas.height) / 45;
 
-      // Heart equation: 
-      // x = 16 sin^3(t)
-      // y = -(13 cos(t) - 5 cos(2t) - 2 cos(3t) - cos(4t))
-      
-      for (let t = 0; t < Math.PI * 2; t += 0.05) {
+      // Layer Esterno
+      for (let t = 0; t < Math.PI * 2; t += 0.06) {
         const x = 16 * Math.pow(Math.sin(t), 3);
         const y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
         
@@ -47,25 +39,33 @@ export default function TextHeart() {
           y: centerY + y * scale,
           alpha: 0,
           targetAlpha: 0.8 + Math.random() * 0.2,
-          delay: Math.random() * 2000
+          delay: Math.random() * 1500
         });
       }
 
-      // Add inner layers
-      for (let s = 0.2; s < 1; s += 0.2) {
-          for (let t = 0; t < Math.PI * 2; t += 0.1) {
-            const x = 16 * Math.pow(Math.sin(t), 3);
-            const y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
-            
-            points.push({
-              x: centerX + x * scale * s,
-              y: centerY + y * scale * s,
-              alpha: 0,
-              targetAlpha: 0.4 + Math.random() * 0.4,
-              delay: Math.random() * 3000
-            });
-          }
+      // Layer Interni Ottimizzati
+      for (let s = 0.3; s < 1; s += 0.3) {
+        for (let t = 0; t < Math.PI * 2; t += 0.12) {
+          const x = 16 * Math.pow(Math.sin(t), 3);
+          const y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+          
+          points.push({
+            x: centerX + x * scale * s,
+            y: centerY + y * scale * s,
+            alpha: 0,
+            targetAlpha: 0.4 + Math.random() * 0.4,
+            delay: Math.random() * 2000
+          });
+        }
       }
+    };
+
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      ctx.font = `${fontSize}px "Fira Code", monospace`;
+      textWidth = ctx.measureText(text).width;
+      initPoints();
     };
 
     let start: number | null = null;
@@ -75,22 +75,27 @@ export default function TextHeart() {
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.font = `${fontSize}px "Fira Code", monospace`;
+      const halfWidth = textWidth / 2;
       
-      points.forEach(p => {
-        if (elapsed > p.delay) {
-            p.alpha += (p.targetAlpha - p.alpha) * 0.02;
+      const len = points.length;
+      for (let i = 0; i < len; i++) {
+        const p = points[i];
+        if (elapsed > p.delay && p.alpha < p.targetAlpha) {
+          p.alpha += (p.targetAlpha - p.alpha) * 0.03;
         }
-
         ctx.fillStyle = `rgba(255, 77, 109, ${p.alpha})`;
-        ctx.fillText(text, p.x - ctx.measureText(text).width / 2, p.y);
-      });
+        ctx.fillText(text, p.x - halfWidth, p.y);
+      }
 
       animationFrameId = requestAnimationFrame(draw);
     };
 
-    window.addEventListener('resize', resize);
-    resize();
-    animationFrameId = requestAnimationFrame(draw);
+    // Avvia solo quando il font esterno è stato effettivamente caricato nel browser
+    document.fonts.ready.then(() => {
+      window.addEventListener('resize', resize);
+      resize();
+      animationFrameId = requestAnimationFrame(draw);
+    });
 
     return () => {
       window.removeEventListener('resize', resize);
